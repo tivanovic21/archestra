@@ -20,6 +20,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import type React from "react";
 import { useCallback, useRef, useState } from "react";
 import { ErrorBoundary } from "@/app/_parts/error-boundary";
 import { KnowledgePageLayout } from "@/app/knowledge/_parts/knowledge-page-layout";
@@ -38,6 +39,11 @@ import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { TruncatedTooltip } from "@/components/ui/truncated-tooltip";
 import { DEFAULT_TABLE_LIMIT } from "@/consts";
 import {
@@ -490,7 +496,7 @@ function FileStatusBadge({ file }: { file: KnowledgeFile }) {
         : file.processingStatus === "failed"
           ? "Failed"
           : "Queued";
-    return (
+    const badge = (
       <Badge
         variant={
           file.processingStatus === "failed" ? "destructive" : "secondary"
@@ -503,9 +509,20 @@ function FileStatusBadge({ file }: { file: KnowledgeFile }) {
         {label}
       </Badge>
     );
+    return file.processingStatus === "failed" && file.processingError ? (
+      <StatusTooltip content={file.processingError}>{badge}</StatusTooltip>
+    ) : (
+      badge
+    );
   }
 
-  return (
+  const label =
+    file.embeddingStatus === "completed"
+      ? "Indexed"
+      : file.embeddingStatus === "failed"
+        ? "Failed"
+        : file.embeddingStatus;
+  const badge = (
     <Badge
       variant={file.embeddingStatus === "failed" ? "destructive" : "secondary"}
       className="text-xs"
@@ -513,8 +530,28 @@ function FileStatusBadge({ file }: { file: KnowledgeFile }) {
       {file.embeddingStatus === "processing" && (
         <Loader2 className="h-3 w-3 animate-spin" />
       )}
-      {file.embeddingStatus === "completed" ? "Indexed" : file.embeddingStatus}
+      {label}
     </Badge>
+  );
+  return file.embeddingStatus === "failed" && file.embeddingError ? (
+    <StatusTooltip content={file.embeddingError}>{badge}</StatusTooltip>
+  ) : (
+    badge
+  );
+}
+
+function StatusTooltip({
+  children,
+  content,
+}: {
+  children: React.ReactNode;
+  content: string;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipContent className="max-w-xs">{content}</TooltipContent>
+    </Tooltip>
   );
 }
 

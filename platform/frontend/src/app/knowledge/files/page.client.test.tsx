@@ -52,6 +52,7 @@ vi.mock("@/lib/knowledge/knowledge-files.query", () => ({
           processingStatus: "completed",
           processingError: null,
           embeddingStatus: "completed",
+          embeddingError: null,
           visibility: "personal",
           teamIds: [],
           assignedAgents: [
@@ -72,6 +73,22 @@ vi.mock("@/lib/knowledge/knowledge-files.query", () => ({
               agentType: "mcp_gateway",
             },
           ],
+        },
+        {
+          id: "file-2",
+          connectorId: "connector-1",
+          originalName: "broken.pdf",
+          mimeType: "application/pdf",
+          fileSize: 100,
+          contentHash: "hash-2",
+          createdAt: new Date("2026-01-02T00:00:00Z").toISOString(),
+          processingStatus: "completed",
+          processingError: null,
+          embeddingStatus: "failed",
+          embeddingError: "Embedding dimensions mismatch",
+          visibility: "personal",
+          teamIds: [],
+          assignedAgents: [],
         },
       ],
       pagination: {
@@ -128,10 +145,24 @@ describe("KnowledgeFilesPage", () => {
     expect(screen.queryByText("Hidden Assistant")).not.toBeInTheDocument();
     expect(screen.queryByText("Hidden Gateway")).not.toBeInTheDocument();
     expect(screen.getByText("Indexed")).toBeInTheDocument();
+    expect(screen.getByText("Failed")).toBeInTheDocument();
     expect(screen.queryByText("42 B")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "View" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "View" })).not.toHaveLength(0);
     expect(
-      screen.getByRole("button", { name: "Download" }),
+      screen.getAllByRole("button", { name: "Download" }),
+    ).not.toHaveLength(0);
+  });
+
+  it("shows the embedding failure reason in the failed status tooltip", async () => {
+    const user = userEvent.setup();
+    render(<KnowledgeFilesPage />);
+
+    await user.hover(screen.getByText("Failed"));
+
+    expect(
+      await screen.findByRole("tooltip", {
+        name: "Embedding dimensions mismatch",
+      }),
     ).toBeInTheDocument();
   });
 
